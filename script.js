@@ -102,28 +102,34 @@ async function attemptSoundtrackAutoplay() {
   if (waitingForAutoplay) playback.click();
 }
 
-function showFallback() {
+function showFallback(continuePlaying, time = 0) {
   canvas.hidden = true;
   butterflyTargets.hidden = true;
+  film.muted = true;
+  film.preload = 'auto';
   film.hidden = false;
   controls.hidden = false;
   const sync = () => {
     showPlaybackState(!film.paused, 'film');
     dedication.hidden = film.currentTime < 24;
   };
+  const playFilm = () => film.play().catch((error) => {
+    if (error.name !== 'AbortError') soundtrack.pause();
+    sync();
+  });
   resumeSoundtrack = () => syncSoundtrack(!film.paused, film.currentTime);
   replay.onclick = () => {
     waitingForAutoplay = false;
     film.currentTime = 0;
     sync();
     syncSoundtrack(true, 0, true);
-    film.play().catch(sync);
+    playFilm();
   };
   playback.onclick = () => {
     waitingForAutoplay = false;
     if (film.paused) {
       syncSoundtrack(true, film.currentTime);
-      film.play().catch(sync);
+      playFilm();
     } else {
       film.pause();
     }
@@ -131,20 +137,28 @@ function showFallback() {
   };
   film.addEventListener('play', sync);
   film.addEventListener('pause', sync);
-  film.addEventListener('playing', () => syncSoundtrack(true, film.currentTime));
   film.addEventListener('pause', () => syncSoundtrack(false, film.currentTime));
-  film.addEventListener('waiting', () => syncSoundtrack(false, film.currentTime));
-  film.addEventListener('seeked', () => syncSoundtrack(!film.paused, film.currentTime));
+  film.addEventListener('error', () => soundtrack.pause());
   film.addEventListener('timeupdate', sync);
-  waitingForAutoplay = soundtrackEnabled && !reducedMotion.matches;
+  waitingForAutoplay = continuePlaying === undefined && soundtrackEnabled && !reducedMotion.matches;
   sync();
-  if (waitingForAutoplay) attemptSoundtrackAutoplay();
-  else if (!reducedMotion.matches) film.play().catch(sync);
+  if (continuePlaying) {
+    if (time > 0) {
+      film.addEventListener('loadedmetadata', () => {
+        if (film.duration > 0) film.currentTime = time % film.duration;
+      }, { once: true });
+    }
+    playFilm();
+  } else if (waitingForAutoplay) {
+    attemptSoundtrackAutoplay();
+  } else if (continuePlaying === undefined && !reducedMotion.matches) {
+    playFilm();
+  }
 }
 
 async function start() {
   try {
-    const { createShowcase, TIMING } = await import('./lily.js?v=pollen-trails');
+    const { createShowcase, TIMING } = await import('./lily.js?v=mobile-playback');
     canvas.hidden = false;
     const showcase = createShowcase(canvas);
     waitingForAutoplay = soundtrackEnabled && !reducedMotion.matches;
@@ -152,6 +166,7 @@ async function start() {
     let time = reducedMotion.matches ? TIMING.bloom + 1.5 : 0;
     let previous;
     let request;
+    let usingFilm = false;
     const interactiveAt = TIMING.bloom + 1.45;
     const targets = Array.from({ length: showcase.butterflyCount }, (_, index) => {
       const button = document.createElement('button');
@@ -177,24 +192,33 @@ async function start() {
       });
     }
 
+    function useFilm() {
+      if (usingFilm) return;
+      usingFilm = true;
+      cancelAnimationFrame(request);
+      resize.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      showFallback(waitingForAutoplay ? undefined : playing, time);
+    }
     function render() {
       showcase.render(time);
       dedication.hidden = time < TIMING.bloom + 0.75;
       positionTargets();
     }
     function draw(now) {
-      const audioActive = soundtrackEnabled && !soundtrack.ended
-        && !(time + SOUNDTRACK_CUE >= soundtrack.duration);
-      if (audioActive) {
-        if (!soundtrack.paused && !soundtrack.seeking && soundtrack.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
-          time = Math.max(0, soundtrack.currentTime - SOUNDTRACK_CUE);
-        }
-      } else if (previous !== undefined) {
-        time += (now - previous) / 1000;
+      if (previous !== undefined) time += (now - previous) / 1000;
+      if (soundtrackEnabled && !soundtrack.paused && !soundtrack.seeking && !soundtrack.ended) {
+        const audioTime = soundtrack.currentTime - SOUNDTRACK_CUE;
+        if (Number.isFinite(audioTime)) time = Math.max(time, audioTime);
       }
       previous = now;
-      render();
-      request = requestAnimationFrame(draw);
+      try {
+        render();
+        request = requestAnimationFrame(draw);
+      } catch (error) {
+        console.warn('Live flowers stopped rendering.', error);
+        useFilm();
+      }
     }
     function updatePlayback(restart = false) {
       cancelAnimationFrame(request);
@@ -225,12 +249,7 @@ async function start() {
     resize.observe(canvas);
     const onVisibilityChange = () => { previous = undefined; };
     document.addEventListener('visibilitychange', onVisibilityChange);
-    canvas.addEventListener('webglcontextlost', () => {
-      cancelAnimationFrame(request);
-      resize.disconnect();
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-      showFallback();
-    }, { once: true });
+    canvas.addEventListener('webglcontextlost', useFilm, { once: true });
     render();
     film.hidden = true;
     controls.hidden = false;

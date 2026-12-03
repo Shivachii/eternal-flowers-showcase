@@ -11,6 +11,8 @@ export { FLOWERS };
 
 // Art direction. Times are in seconds and point diameters are in CSS pixels.
 export const PARTICLE_COUNT = 112_000;
+const MOBILE_PARTICLE_COUNT = 52_000;
+const MOBILE_PIXEL_BUDGET = 600_000;
 export const TIMING = {
   stemStart: 0.85,
   stemReady: 3.12,
@@ -37,11 +39,11 @@ function randomGenerator(seed) {
   };
 }
 
-function makeDust() {
+function makeDust(count) {
   const random = randomGenerator(SEED + 1);
-  const dust = new Float32Array(PARTICLE_COUNT * 3);
-  const seeds = new Float32Array(PARTICLE_COUNT);
-  for (let i = 0; i < PARTICLE_COUNT; i++) {
+  const dust = new Float32Array(count * 3);
+  const seeds = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
     const angle = random() * TAU;
     const radius = 0.45 + 4.9 * random() ** 0.72;
     dust.set([Math.cos(angle) * radius, (random() - 0.5) * 5.8, Math.sin(angle) * radius], i * 3);
@@ -54,15 +56,16 @@ function makeDust() {
 }
 
 function makeGeometry(dust, shape) {
+  const count = dust.position.count;
   const random = randomGenerator(SEED);
-  const bud = new Float32Array(PARTICLE_COUNT * 3);
+  const bud = new Float32Array(count * 3);
   const bloom = new Float32Array(bud.length);
   const detail = new Float32Array(bud.length);
-  const info = new Float32Array(PARTICLE_COUNT * 4);
-  const petalEnd = Math.floor(PARTICLE_COUNT * 0.973);
-  const stamenEnd = Math.floor(PARTICLE_COUNT * 0.997);
+  const info = new Float32Array(count * 4);
+  const petalEnd = Math.floor(count * 0.973);
+  const stamenEnd = Math.floor(count * 0.997);
 
-  for (let i = 0; i < PARTICLE_COUNT; i++) {
+  for (let i = 0; i < count; i++) {
     const petal = i % PETALS;
     const angle = petal * TAU / PETALS + 0.16 + 0.045 * Math.sin(petal * 5);
     const sample = random();
@@ -71,7 +74,7 @@ function makeGeometry(dust, shape) {
     const seed = random();
     const jitter = (random() - 0.5) * 0.018;
     if (shape) {
-      const p = shape(i, PARTICLE_COUNT, u, v, seed);
+      const p = shape(i, count, u, v, seed);
       bud.set(p.bud, i * 3);
       bloom.set(p.bloom, i * 3);
       detail.set([p.gradient, p.delay, u], i * 3);
@@ -266,8 +269,15 @@ const vignetteShader = {
 };
 
 export function createShowcase(canvas) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  const mobile = matchMedia('(pointer: coarse)').matches;
+  const particleCount = mobile ? MOBILE_PARTICLE_COUNT : PARTICLE_COUNT;
+  const pixelBudget = mobile ? MOBILE_PIXEL_BUDGET : 2_400_000;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: mobile ? 'default' : 'high-performance' });
   renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.setClearColor(0x090204);
+  renderer.debug.onShaderError = (gl, program, vertex, fragment) => {
+    throw new Error(gl.getProgramInfoLog(program) || gl.getShaderInfoLog(vertex) || gl.getShaderInfoLog(fragment) || 'Unable to compile a showcase shader.');
+  };
   const camera = new THREE.PerspectiveCamera(CAMERA.fov, 1, 0.1, 60);
   const scene = new THREE.Scene();
   const material = new THREE.ShaderMaterial({
@@ -302,7 +312,7 @@ export function createShowcase(canvas) {
     depthWrite: false,
     toneMapped: false,
   });
-  const dust = makeDust();
+  const dust = makeDust(particleCount);
   const geometries = [null, peony, sunflower].map(shape => makeGeometry(dust, shape));
 
   function setFlower(uniforms, index) {
@@ -318,7 +328,7 @@ export function createShowcase(canvas) {
   // Share source attributes and sample fewer points for the smaller blooms.
   function sampleFlowers(stride) {
     const indices = new THREE.BufferAttribute(
-      Uint32Array.from({ length: Math.floor(PARTICLE_COUNT / stride) }, (_, i) => i * stride), 1,
+      Uint32Array.from({ length: Math.floor(particleCount / stride) }, (_, i) => i * stride), 1,
     );
     return geometries.map(source => {
       const sample = new THREE.BufferGeometry();
@@ -346,17 +356,21 @@ export function createShowcase(canvas) {
   });
   const accents = createBouquetAccents(scene);
 
-  const composer = new EffectComposer(renderer);
-  const bloom = new UnrealBloomPass(new THREE.Vector2(), BLOOM.strength, BLOOM.radius, BLOOM.threshold);
-  composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(bloom);
-  composer.addPass(new ShaderPass(vignetteShader));
-  composer.addPass(new OutputPass());
+  const supportsBloom = renderer.extensions.has('EXT_color_buffer_float')
+    || renderer.extensions.has('EXT_color_buffer_half_float');
+  const composer = supportsBloom ? new EffectComposer(renderer) : null;
+  const bloom = composer ? new UnrealBloomPass(new THREE.Vector2(), BLOOM.strength, BLOOM.radius, BLOOM.threshold) : null;
+  if (composer) {
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(bloom);
+    composer.addPass(new ShaderPass(vignetteShader));
+    composer.addPass(new OutputPass());
+  }
 
   function resize() {
     const width = Math.max(1, canvas.clientWidth);
     const height = Math.max(1, canvas.clientHeight);
-    const ratio = Math.min(devicePixelRatio || 1, POINT_SIZE.maxPixelRatio, Math.sqrt(2_400_000 / (width * height)));
+    const ratio = Math.min(devicePixelRatio || 1, POINT_SIZE.maxPixelRatio, Math.sqrt(pixelBudget / (width * height)));
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     const portraitGain = mix(0.58, 1, THREE.MathUtils.smoothstep(camera.aspect, 0.45, 1));
@@ -367,8 +381,8 @@ export function createShowcase(canvas) {
     });
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
-    composer.setPixelRatio(ratio);
-    composer.setSize(width, height);
+    composer?.setPixelRatio(ratio);
+    composer?.setSize(width, height);
   }
 
   const stemGrowth = new Float32Array(ARRANGEMENT.length);
@@ -389,7 +403,7 @@ export function createShowcase(canvas) {
     });
     // Keep highlights separate when the three blooms occupy a narrow canvas.
     const portrait = 1 - smooth(camera.aspect, 0.45, 1);
-    bloom.strength = BLOOM.strength * (1 - 0.46 * portrait * opened);
+    if (bloom) bloom.strength = BLOOM.strength * (1 - 0.46 * portrait * opened);
     const phase = TAU * t / 15;
     const orbit = THREE.MathUtils.degToRad(CAMERA.orbit * mix(0.19, 0.46, opened)) * Math.sin(phase + 1.1);
     const elevation = THREE.MathUtils.degToRad(CAMERA.elevation - 18);
@@ -409,7 +423,8 @@ export function createShowcase(canvas) {
       renderer.getDrawingBufferSize(bufferSize).y,
       renderer.getPixelRatio(),
     );
-    composer.render();
+    if (composer) composer.render();
+    else renderer.render(scene, camera);
   }
 
   function butterflyPositions() {
