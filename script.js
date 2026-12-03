@@ -167,6 +167,7 @@ async function start() {
     let previous;
     let request;
     let usingFilm = false;
+    const letterAt = TIMING.bloom + 1;
     const interactiveAt = TIMING.bloom + 1.45;
     const targets = Array.from({ length: showcase.butterflyCount }, (_, index) => {
       const button = document.createElement('button');
@@ -202,7 +203,7 @@ async function start() {
     }
     function render() {
       showcase.render(time);
-      dedication.hidden = time < TIMING.bloom + 0.75;
+      dedication.hidden = time < letterAt;
       positionTargets();
     }
     function draw(now) {

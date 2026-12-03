@@ -122,16 +122,24 @@ h1 .line {
   grid-row: 3;
   align-self: end;
   justify-self: start;
-  font-family: "Barlow Condensed", Impact, sans-serif;
-  font-size: clamp(1.25rem, 1rem + 1.6vw, 2.55rem);
-  font-weight: 700;
-  line-height: 1.04;
-  letter-spacing: -0.02em;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1rem, 0.88rem + 0.56vw, 1.4rem);
+  line-height: 1.35;
   color: #ffecd2;
+  text-shadow: 0 1px 8px #000, 0 1px 3px #000;
 }
 
 .dedication span {
   display: block;
+}
+
+.dedication span:first-child {
+  margin-bottom: 0.35em;
+  font-style: italic;
+}
+
+.dedication span:nth-child(5) {
+  margin-top: 0.35em;
 }
 
 .controls {
@@ -269,11 +277,15 @@ h1 .line {
   .js .playback { animation-delay: 410ms; }
 
   .dedication span {
-    animation: text-arrive 760ms var(--ease-expo) both;
+    animation: text-arrive 700ms var(--ease-expo) both;
+    animation-delay: calc(var(--letter-line, 0) * 520ms);
   }
 
-  .dedication span:nth-child(2) { animation-delay: 330ms; }
-  .dedication span:nth-child(3) { animation-delay: 660ms; }
+  .dedication span:nth-child(2) { --letter-line: 1; }
+  .dedication span:nth-child(3) { --letter-line: 2; }
+  .dedication span:nth-child(4) { --letter-line: 3; }
+  .dedication span:nth-child(5) { --letter-line: 4; }
+  .dedication span:nth-child(6) { --letter-line: 5; }
   .dedication[data-paused] span { animation-play-state: paused; }
 }
 
@@ -289,6 +301,11 @@ h1 .line {
 @media (max-width: 640px) {
   .frame {
     grid-template-columns: 1fr auto;
+  }
+
+  .dedication {
+    grid-column: 1 / -1;
+    padding-bottom: 3rem;
   }
 
   .music-panel {
