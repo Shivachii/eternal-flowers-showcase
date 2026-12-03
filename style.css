@@ -1,0 +1,209 @@
+:root {
+  --bg: #000;
+  --ink: #fff;
+  --accent: #d8ac54;
+  --margin: clamp(1rem, 2.2vw, 2rem);
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Barlow", Arial, sans-serif;
+}
+
+button {
+  font: inherit;
+}
+
+.experience {
+  position: relative;
+  width: 100%;
+  height: 100svh;
+  isolation: isolate;
+  background: var(--bg);
+}
+
+.film,
+.lily {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.frame {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto 1fr auto;
+  padding: var(--margin);
+  pointer-events: none;
+}
+
+h1,
+.dedication,
+.playback {
+  margin: 0;
+}
+
+h1 {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  align-self: start;
+  justify-self: start;
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: clamp(2rem, 4vw, 4.5rem);
+  font-weight: 700;
+  line-height: 0.84;
+  letter-spacing: -0.03em;
+  pointer-events: auto;
+}
+
+h1 .line {
+  display: block;
+}
+
+.dedication {
+  grid-column: 1;
+  grid-row: 3;
+  align-self: end;
+  justify-self: start;
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: clamp(1.25rem, 1rem + 1.6vw, 2.55rem);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  color: #ffecd2;
+}
+
+.dedication span {
+  display: block;
+}
+
+.controls {
+  grid-column: 2;
+  grid-row: 3;
+  align-self: end;
+  justify-self: end;
+  display: flex;
+  gap: 0.125rem;
+}
+
+.playback {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 500;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: color 180ms ease, transform 140ms var(--ease-out);
+}
+
+.playback svg {
+  position: relative;
+  width: 1rem;
+  height: 1rem;
+}
+
+.playback::before {
+  position: absolute;
+  inset: 0.375rem;
+  border-radius: 50%;
+  background: #24211f;
+  content: "";
+  transition: background-color 180ms ease;
+}
+
+.playback:hover::before,
+.playback:focus-visible::before {
+  background: #443325;
+}
+
+.playback:hover {
+  color: var(--accent);
+}
+
+.playback:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+
+.playback:active {
+  transform: translateY(2px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .js .film {
+    opacity: 0;
+    transform: scale(1.025);
+    animation: film-arrive 1.2s var(--ease-expo) 80ms forwards;
+  }
+
+  .js h1 .line,
+  .js .playback {
+    opacity: 0;
+    transform: translateY(18px);
+    animation: text-arrive 560ms var(--ease-expo) forwards;
+  }
+
+  .js h1 .line:first-child { animation-delay: 40ms; }
+  .js h1 .line:last-child { animation-delay: 110ms; }
+  .js .playback { animation-delay: 410ms; }
+
+  .dedication span {
+    animation: text-arrive 760ms var(--ease-expo) both;
+  }
+
+  .dedication span:nth-child(2) { animation-delay: 330ms; }
+  .dedication span:nth-child(3) { animation-delay: 660ms; }
+  .dedication[data-paused] span { animation-play-state: paused; }
+}
+
+@keyframes film-arrive {
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes text-arrive {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 640px) {
+  .frame {
+    grid-template-columns: 1fr auto;
+  }
+
+  h1 {
+    font-size: clamp(2.15rem, 10vw, 4rem);
+  }
+
+}
+

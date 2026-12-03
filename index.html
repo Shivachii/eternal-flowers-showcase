@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#000000">
+    <meta name="description" content="A butterfly flies toward a bouquet of lilies, peonies, and sunflowers as it blooms.">
+    <title>Eternal flowers with love</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=dedication">
+    <script>document.documentElement.classList.add('js')</script>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three/build/three.module.js",
+          "three/addons/": "./vendor/three/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <main class="experience" aria-labelledby="title">
+      <canvas class="lily" id="lily" role="img" aria-label="A butterfly flies toward a growing bouquet of lilies, peonies, and sunflowers. More butterflies circle the open blooms." hidden></canvas>
+      <video
+        class="film"
+        id="flower-film"
+        muted
+        loop
+        playsinline
+        preload="none"
+        hidden
+        poster="poster.jpg"
+        aria-label="Procedural ASCII particles forming a lily, peony, and sunflower"
+      >
+        <source src="flowers.mp4" type="video/mp4">
+        Video unavailable.
+      </video>
+
+      <div class="frame">
+        <h1 id="title">
+          <span class="line">Eternal flowers</span>
+          <span class="line">with love</span>
+        </h1>
+        <p class="dedication" id="dedication" hidden>
+          <span>I love you today</span>
+          <span>tomorrow</span>
+          <span>and the next</span>
+        </p>
+        <div class="controls" id="playback-controls" role="group" aria-label="Playback" hidden>
+          <button class="playback" id="replay" type="button" aria-label="Replay" title="Replay">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 4v5h5M4.5 9A8 8 0 1 1 4 15"/>
+            </svg>
+          </button>
+          <button class="playback" id="playback" type="button" aria-label="Pause animation" title="Pause animation">
+            <svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path d="M7 5h3v14H7zm7 0h3v14h-3z"/>
+            </svg>
+            <svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" hidden>
+              <path d="m8 5 11 7-11 7z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <script type="module" src="script.js?v=dedication"></script>
+  </body>
+</html>
+
