@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { circleBouquet, createButterflyFlights } from './butterfly-flight.js';
 
 // The first three blooms carry the main silhouettes. The smaller blooms fill
 // the gaps around them. Species indices follow FLOWERS, angles are in radians.
@@ -176,10 +177,11 @@ export function createBouquetAccents(scene) {
     group.add(root);
     return { root, wings, crest, fill };
   });
-  const facing = new THREE.Vector3();
+  const facing = new THREE.Vector3(0, 0, 1);
+  const flights = createButterflyFlights(group, ARRANGEMENT, butterflies.length);
 
   const approach = new THREE.Vector3();
-  function update(time, stems, flight, camera, height) {
+  function update(time, stems, flight, camera, height, pixelRatio) {
     group.visible = true;
     const uniforms = stemCloud.material.uniforms;
     uniforms.uHeight.value = height;
@@ -188,13 +190,7 @@ export function createBouquetAccents(scene) {
       const opacity = index === 0 ? 1 : flight;
       root.visible = opacity > 0;
       if (!root.visible) return;
-      const angle = time * (0.72 + index * 0.055) + index * Math.PI / 3;
-      const radius = 2.65 + (index % 3) * 0.35;
-      root.position.set(
-        Math.cos(angle) * radius,
-        0.75 + Math.sin(angle * 2 + index) * 0.74 + (index % 2) * 0.68 + 0.12 * Math.sin(time * 4 + index),
-        Math.sin(angle) * (1.25 + (index % 3) * 0.22),
-      );
+      const angle = circleBouquet(root.position, time, index);
       if (index === 0) {
         const travel = Math.min(1, time / 6.6);
         const join = THREE.MathUtils.smoothstep(time, 5.1, 8.1);
@@ -206,8 +202,8 @@ export function createBouquetAccents(scene) {
         root.position.lerp(approach, 1 - join);
         root.scale.setScalar(THREE.MathUtils.lerp(0.22, 0.11, join));
       }
+      flights.move(root.position, time, index);
       root.quaternion.copy(camera.quaternion);
-      facing.set(0, 0, 1);
       root.rotateOnAxis(facing, -0.65 * Math.sin(angle) + 0.2 * Math.cos(time * 2 + index));
       const flap = 0.32 + 0.78 * Math.sin(time * (20 + index) + index * 2);
       wings[0].rotation.y = flap;
@@ -215,8 +211,16 @@ export function createBouquetAccents(scene) {
       crest.opacity = opacity * 0.93;
       fill.opacity = opacity * 0.28;
     });
+    flights.update(time, pixelRatio);
   }
 
   group.visible = false;
-  return update;
+  return {
+    update,
+    butterflies: butterflies.map(({ root }) => root),
+    flutter(index, time) {
+      flights.start(index, butterflies[index].root.position, time);
+    },
+    reset: flights.reset,
+  };
 }

@@ -5,7 +5,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FLOWERS, peony, sunflower } from './flower-shapes.js';
-import { ARRANGEMENT, createBouquetAccents } from './bouquet.js?v=butterfly-arrival';
+import { ARRANGEMENT, createBouquetAccents } from './bouquet.js?v=pollen-trails';
 
 export { FLOWERS };
 
@@ -344,7 +344,7 @@ export function createShowcase(canvas) {
     scene.add(cloud);
     return { cloud, uniforms, accent, delay };
   });
-  const updateAccents = createBouquetAccents(scene);
+  const accents = createBouquetAccents(scene);
 
   const composer = new EffectComposer(renderer);
   const bloom = new UnrealBloomPass(new THREE.Vector2(), BLOOM.strength, BLOOM.radius, BLOOM.threshold);
@@ -373,6 +373,8 @@ export function createShowcase(canvas) {
 
   const stemGrowth = new Float32Array(ARRANGEMENT.length);
   const bufferSize = new THREE.Vector2();
+  const projected = new THREE.Vector3();
+  const screenPositions = accents.butterflies.map(() => ({ x: 0, y: 0, visible: false }));
 
   function render(t) {
     const smooth = THREE.MathUtils.smoothstep;
@@ -399,16 +401,32 @@ export function createShowcase(canvas) {
       Math.cos(orbit) * Math.cos(elevation) * distance,
     );
     camera.lookAt(0, targetY, 0);
-    updateAccents(
+    accents.update(
       t,
       stemGrowth,
       smooth(t, TIMING.bloom - 0.3, TIMING.bloom + 1.45),
       camera,
       renderer.getDrawingBufferSize(bufferSize).y,
+      renderer.getPixelRatio(),
     );
     composer.render();
   }
 
+  function butterflyPositions() {
+    accents.butterflies.forEach((butterfly, index) => {
+      projected.copy(butterfly.position).project(camera);
+      const screen = screenPositions[index];
+      screen.x = (projected.x + 1) * 50;
+      screen.y = (1 - projected.y) * 50;
+      screen.visible = butterfly.visible && projected.z >= -1 && projected.z <= 1
+        && Math.abs(projected.x) < 1 && Math.abs(projected.y) < 1;
+    });
+    return screenPositions;
+  }
+
   resize();
-  return { resize, render };
+  return {
+    resize, render, butterflyPositions, butterflyCount: accents.butterflies.length,
+    flutter: accents.flutter, resetFlights: accents.reset,
+  };
 }

@@ -50,10 +50,42 @@ button {
   display: none !important;
 }
 
-.frame {
+.butterfly-targets {
   position: absolute;
   inset: 0;
   z-index: 1;
+  pointer-events: none;
+}
+
+.butterfly-target {
+  position: absolute;
+  display: block;
+  width: 2.75rem;
+  height: 2.75rem;
+  transform: translate(-50%, -50%);
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.butterfly-target:active {
+  background: #ffcf801c;
+}
+
+.butterfly-target:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.frame {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: auto 1fr auto;
@@ -106,8 +138,46 @@ h1 .line {
   grid-row: 3;
   align-self: end;
   justify-self: end;
+  position: relative;
   display: flex;
   gap: 0.125rem;
+}
+
+.music summary::-webkit-details-marker {
+  display: none;
+}
+
+.music[open] summary,
+.music-toggle[aria-pressed="true"] {
+  color: var(--accent);
+}
+
+.music-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 0.5rem);
+  width: min(23rem, calc(100vw - var(--margin) * 2));
+  padding: 0.625rem;
+  border: 1px solid #443325;
+  border-radius: 0.625rem;
+  background: #141110;
+  pointer-events: auto;
+}
+
+.music-panel iframe {
+  display: block;
+  width: 100%;
+  height: 10.9375rem;
+  border: 0;
+  border-radius: 0.375rem;
+}
+
+.music-panel a {
+  display: inline-block;
+  margin-top: 0.5rem;
+  color: #ffecd2;
+  font-size: 0.875rem;
+  text-underline-offset: 0.18em;
 }
 
 .playback {
@@ -131,6 +201,25 @@ h1 .line {
   position: relative;
   width: 1rem;
   height: 1rem;
+}
+
+.playback[data-start-prompt] {
+  display: flex;
+  justify-content: center;
+  gap: 0.35rem;
+  width: auto;
+  padding-inline: 0.85rem;
+}
+
+.playback[data-start-prompt]::before {
+  inset-inline: 0;
+  border-radius: 999px;
+}
+
+.start-label {
+  position: relative;
+  font-size: 0.875rem;
+  white-space: nowrap;
 }
 
 .playback::before {
@@ -199,6 +288,10 @@ h1 .line {
 @media (max-width: 640px) {
   .frame {
     grid-template-columns: 1fr auto;
+  }
+
+  .music-panel {
+    bottom: calc(100% + 1.25rem);
   }
 
   h1 {

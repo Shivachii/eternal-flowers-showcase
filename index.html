@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-soundtrack="soundtrack.mp3">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=dedication">
+    <link rel="stylesheet" href="style.css?v=default-soundtrack">
     <script>document.documentElement.classList.add('js')</script>
     <script type="importmap">
       {
@@ -38,6 +38,7 @@
         Video unavailable.
       </video>
 
+      <div class="butterfly-targets" id="butterfly-targets" role="group" aria-label="Butterflies" hidden></div>
       <div class="frame">
         <h1 id="title">
           <span class="line">Eternal flowers</span>
@@ -49,6 +50,31 @@
           <span>and the next</span>
         </p>
         <div class="controls" id="playback-controls" role="group" aria-label="Playback" hidden>
+          <button class="playback music-toggle" id="soundtrack-toggle" type="button" aria-label="Soundtrack" title="Play with soundtrack" aria-pressed="false" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 18V5l12-2v13M9 9l12-2"/>
+              <ellipse cx="6" cy="18" rx="3" ry="2"/>
+              <ellipse cx="18" cy="16" rx="3" ry="2"/>
+            </svg>
+          </button>
+          <details class="music">
+            <summary class="playback" aria-label="Music" title="Music">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18V5l12-2v13M9 9l12-2"/>
+                <ellipse cx="6" cy="18" rx="3" ry="2"/>
+                <ellipse cx="18" cy="16" rx="3" ry="2"/>
+              </svg>
+            </summary>
+            <div class="music-panel">
+              <template id="music-player">
+                <iframe title="We Go Way Back by Noah Kahan on Apple Music"
+                  src="https://embed.music.apple.com/us/album/the-great-divide/1872239868?i=1872239908&amp;theme=dark"
+                  allow="autoplay *; encrypted-media *"
+                  sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation"></iframe>
+              </template>
+              <a href="https://music.apple.com/us/song/we-go-way-back/1872239908" target="_blank" rel="noopener noreferrer">Listen to “We Go Way Back” on Apple Music</a>
+            </div>
+          </details>
           <button class="playback" id="replay" type="button" aria-label="Replay" title="Replay">
             <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M4 4v5h5M4.5 9A8 8 0 1 1 4 15"/>
@@ -61,12 +87,13 @@
             <svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" hidden>
               <path d="m8 5 11 7-11 7z"/>
             </svg>
+            <span class="start-label" hidden>Start with music</span>
           </button>
         </div>
       </div>
     </main>
 
-    <script type="module" src="script.js?v=dedication"></script>
+    <script type="module" src="script.js?v=showcase-soundtrack"></script>
   </body>
 </html>
 
