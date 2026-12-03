@@ -13,8 +13,8 @@ const music = document.querySelector('.music');
 const musicPanel = music.querySelector('.music-panel');
 const musicPlayer = music.querySelector('#music-player');
 const soundtrackToggle = document.querySelector('#soundtrack-toggle');
-const soundtrack = new Audio();
-soundtrack.preload = 'none';
+const soundtrack = document.querySelector('#soundtrack');
+const SOUNDTRACK_CUE = 0.32;
 let soundtrackEnabled = false;
 let waitingForAutoplay = false;
 let resumeSoundtrack;
@@ -26,36 +26,41 @@ function setSoundtrackEnabled(enabled) {
   if (!enabled) soundtrack.pause();
 }
 
-function syncSoundtrack(playing, time) {
+function playSoundtrackAt(time, restart = false) {
+  const audioTime = time + SOUNDTRACK_CUE;
+  if (audioTime >= soundtrack.duration) return;
+  if (restart || Math.abs(soundtrack.currentTime - audioTime) > 0.08) {
+    soundtrack.currentTime = audioTime;
+  }
+  return soundtrack.play();
+}
+
+function syncSoundtrack(playing, time, restart = false) {
   if (!soundtrackEnabled || !playing) {
     soundtrack.pause();
     return;
   }
-  if (Number.isFinite(soundtrack.duration) && time >= soundtrack.duration) return;
-  if (Math.abs(soundtrack.currentTime - time) > 0.08 || (time === 0 && soundtrack.currentTime > 0)) {
-    soundtrack.currentTime = time;
-  }
-  soundtrack.play().catch((error) => {
+  playSoundtrackAt(time, restart)?.catch((error) => {
     if (error.name !== 'AbortError') setSoundtrackEnabled(false);
   });
 }
 
 async function loadSoundtrack() {
-  const builtSoundtrack = document.documentElement.dataset.soundtrack;
-  const local = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
-  if (!builtSoundtrack && !local) return;
-  const file = new URL(builtSoundtrack || './local-soundtrack.mp3', import.meta.url);
-  try {
-    const response = await fetch(file, { method: 'HEAD' });
-    if (!response.ok || !response.headers.get('content-type')?.startsWith('audio/')) return;
-    soundtrack.src = file.href;
-    setSoundtrackEnabled(true);
-    music.open = false;
-    music.hidden = true;
-    soundtrackToggle.hidden = false;
-  } catch {
-    // Keep the Apple Music player when the soundtrack file is unavailable.
+  if (!soundtrack.hasAttribute('src')) {
+    if (!['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname)) return;
+    const file = new URL('./local-soundtrack.mp3', import.meta.url);
+    try {
+      const response = await fetch(file, { method: 'HEAD' });
+      if (!response.ok || !response.headers.get('content-type')?.startsWith('audio/')) return;
+      soundtrack.src = file.href;
+    } catch {
+      return;
+    }
   }
+  setSoundtrackEnabled(true);
+  music.open = false;
+  music.hidden = true;
+  soundtrackToggle.hidden = false;
 }
 
 soundtrackToggle.onclick = () => {
@@ -89,7 +94,7 @@ function showPlaybackState(playing, media) {
 
 async function attemptSoundtrackAutoplay() {
   try {
-    await soundtrack.play();
+    await playSoundtrackAt(0);
   } catch (error) {
     if (!waitingForAutoplay || error.name === 'NotAllowedError') return;
     setSoundtrackEnabled(false);
@@ -111,7 +116,7 @@ function showFallback() {
     waitingForAutoplay = false;
     film.currentTime = 0;
     sync();
-    syncSoundtrack(true, 0);
+    syncSoundtrack(true, 0, true);
     film.play().catch(sync);
   };
   playback.onclick = () => {
@@ -178,8 +183,12 @@ async function start() {
       positionTargets();
     }
     function draw(now) {
-      if (soundtrackEnabled && !soundtrack.paused && !soundtrack.ended) {
-        time = soundtrack.currentTime;
+      const audioActive = soundtrackEnabled && !soundtrack.ended
+        && !(time + SOUNDTRACK_CUE >= soundtrack.duration);
+      if (audioActive) {
+        if (!soundtrack.paused && !soundtrack.seeking && soundtrack.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+          time = Math.max(0, soundtrack.currentTime - SOUNDTRACK_CUE);
+        }
       } else if (previous !== undefined) {
         time += (now - previous) / 1000;
       }
@@ -187,11 +196,11 @@ async function start() {
       render();
       request = requestAnimationFrame(draw);
     }
-    function updatePlayback() {
+    function updatePlayback(restart = false) {
       cancelAnimationFrame(request);
       previous = undefined;
       showPlaybackState(playing, 'animation');
-      syncSoundtrack(playing, time);
+      syncSoundtrack(playing, time, restart);
       positionTargets();
       if (playing) request = requestAnimationFrame(draw);
     }
@@ -207,7 +216,7 @@ async function start() {
       playing = true;
       showcase.resetFlights();
       render();
-      updatePlayback();
+      updatePlayback(true);
     };
     const resize = new ResizeObserver(() => {
       showcase.resize();

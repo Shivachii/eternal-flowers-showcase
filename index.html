@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-soundtrack="soundtrack.mp3">
+<html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -22,6 +22,7 @@
   </head>
   <body>
     <main class="experience" aria-labelledby="title">
+      <audio id="soundtrack" preload="auto" src="soundtrack.mp3"></audio>
       <canvas class="lily" id="lily" role="img" aria-label="A butterfly flies toward a growing bouquet of lilies, peonies, and sunflowers. More butterflies circle the open blooms." hidden></canvas>
       <video
         class="film"
@@ -93,7 +94,7 @@
       </div>
     </main>
 
-    <script type="module" src="script.js?v=showcase-soundtrack"></script>
+    <script type="module" src="script.js?v=soundtrack-sync"></script>
   </body>
 </html>
 
